@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Happy Birthday, ANJALI! 🎉</title> 
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000022; /* गहरा नीला/काला बैकग्राउंड */
+            color: #fff;
+            font-family: 'Playfair Display', serif;
+            text-align: center;
+        }
+
+        #fireworksCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; 
+        }
+
+        .wish-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2; 
+            padding: 20px;
+        }
+
+        /* MAIN HEADING STYLE - with MULTI-COLOR GLOWING OUTLINE */
+        #main-heading {
+            font-family: 'Playfair Display', serif;
+            font-weight: 900; 
+            font-size: 8vw; 
+            color: #FFF; /* टेक्स्ट का मुख्य रंग सफ़ेद */
+            letter-spacing: 5px; 
+            margin: 0;
+            text-transform: uppercase;
+            
+            /* MULTI-COLOR ANIMATED TEXT SHADOW */
+            text-shadow: 
+                0 0 10px #ff00ff, /* Magenta */
+                0 0 20px #00ffff, /* Cyan */
+                0 0 30px #ffff00; /* Yellow */
+            
+            animation: multiColorGlow 3s infinite alternate, simpleFadeIn 2s forwards;
+            animation-delay: 0s, 1s; 
+        }
+
+        /* NEW ANIMATION: MULTI-COLOR GLOW */
+        @keyframes multiColorGlow {
+            0% {
+                text-shadow: 
+                    0 0 10px #ff00ff, 
+                    0 0 20px #00ffff, 
+                    0 0 30px #ffff00;
+            }
+            33% {
+                text-shadow: 
+                    0 0 10px #ffff00, /* Shift colors */
+                    0 0 20px #ff00ff, 
+                    0 0 30px #00ffff;
+            }
+            66% {
+                text-shadow: 
+                    0 0 10px #00ffff, 
+                    0 0 20px #ffff00, 
+                    0 0 30px #ff00ff;
+            }
+            100% {
+                text-shadow: 
+                    0 0 10px #ff00ff, 
+                    0 0 20px #00ffff, 
+                    0 0 30px #ffff00;
+            }
+        }
+
+        /* SIMPLE FADE IN ANIMATION */
+        @keyframes simpleFadeIn {
+            to { opacity: 1; }
+        }
+
+        .sub-wish {
+            font-size: 2vw; 
+            color: #ADD8E6; 
+            margin-top: 20px; 
+            opacity: 0;
+            animation: simpleFadeIn 2s forwards;
+            animation-delay: 2.5s;
+        }
+
+        /* NAME CLUSTER STYLES - Simple and Clear */
+        .name-cluster {
+            position: absolute;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem; 
+            font-weight: 700;
+            color: #00FF7F; 
+            z-index: 2;
+            padding: 10px;
+            letter-spacing: 1px;
+            line-height: 1.5;
+            text-shadow: 0 0 5px rgba(0, 255, 127, 0.6);
+        }
+
+        .top-left-style {
+            top: 5%;
+            left: 5%;
+        }
+
+        .bottom-right-style {
+            bottom: 5%;
+            right: 5%;
+        }
+
+        .name-cluster span {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="fireworksCanvas"></canvas>
+
+    <div class="wish-container">
+        <h1 id="main-heading">
+            Happy Birthday, ANJALI! 
+        </h1>
+        
+        <p class="sub-wish">Wishing you a year full of joy, success, and endless surprises! 🎉</p>
+    </div>
+
+    <div class="name-cluster top-left-style">
+        <span>Anju</span> 
+        <span>Khattachawal</span>
+    </div>
+    
+    <div class="name-cluster bottom-right-style">
+        <span>Sanju</span> 
+        <span>Anjali</span>
+    </div>
+
+    <audio id="fireworkSound" src="https://assets.codepen.io/127117/firework-explosion-sound.mp3" preload="auto"></audio>
+
+    <script>
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let W, H;
+        let fireworks = [];
+        let particles = [];
+        const sound = document.getElementById('fireworkSound');
+
+        function setCanvasSize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', setCanvasSize);
+        setCanvasSize();
+
+        // --- Utility Functions ---
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function calculateDistance(p1x, p1y, p2x, p2y) {
+            const xDistance = p1x - p2x;
+            const yDistance = p1y - p2y;
+            return Math.sqrt(Math.pow(xDistance, 2) + Math.pow(yDistance, 2));
+        }
+
+        function playSound() {
+            if (sound) {
+                sound.currentTime = 0; 
+                sound.play().catch(e => console.log("Sound play blocked:", e)); 
+            }
+        }
+
+        // --- Particle Class ---
+        class Particle {
+            constructor(x, y, hue) {
+                this.x = x;
+                this.y = y;
+                this.coordinates = []; 
+                this.coordinateCount = 5; 
+                while (this.coordinateCount--) {
+                    this.coordinates.push([this.x, this.y]);
+                }
+                this.angle = random(0, Math.PI * 2);
+                this.speed = random(5, 12); 
+                this.friction = 0.95;
+                this.gravity = 1;
+                this.hue = hue;
+                this.brightness = random(50, 80);
+                this.alpha = 1;
+                this.decay = random(0.015, 0.03); 
+                this.flicker = true; 
+            }
+
+            update(index) {
+                this.coordinates.pop(); 
+                this.coordinates.unshift([this.x, this.y]);
+
+                this.speed *= this.friction;
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed + this.gravity;
+                this.alpha -= this.decay;
+
+                if (this.alpha <= this.decay) {
+                    particles.splice(index, 1);
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.speed / 4, 0, Math.PI * 2, false);
+                ctx.closePath();
+                ctx.fillStyle = `hsla(${this.hue}, 100%, ${this.brightness}%, ${this.alpha})`;
+                ctx.fill();
+
+                if (this.flicker) {
+                    ctx.beginPath();
+                    ctx.arc(this.coordinates[this.coordinates.length - 1][0], this.coordinates[this.coordinates.length - 1][1], this.speed / 4, 0, Math.PI * 2, false);
+                    ctx.closePath();
+                    ctx.fillStyle = `hsla(${this.hue}, 100%, ${this.brightness + 10}%, ${this.alpha * 0.5})`;
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- Firework Class ---
+        class Firework {
+            constructor() {
+                this.x = W / 2;
+                this.y = H; 
+                this.targetX = random(0, W);
+                this.targetY = random(H / 10, H / 3); 
+                this.distanceToTarget = calculateDistance(this.x, this.y, this.targetX, this.targetY);
+                this.distanceTraveled = 0;
+                this.angle = Math.atan2(this.targetY - this.y, this.targetX - this.x);
+                this.speed = 8; 
+                this.friction = 0.99;
+                this.gravity = 0; 
+                this.hue = random(0, 360); 
+                this.brightness = random(50, 80);
+                this.alpha = 1;
+                this.trail = [];
+                this.trailCount = 3;
+            }
+
+            update(index) {
+                this.trail.pop(); 
+                this.trail.unshift([this.x, this.y]); 
+
+                this.distanceTraveled = calculateDistance(this.x, this.y, this.targetX, this.targetY);
+
+                if (this.distanceTraveled <= this.speed) { 
+                    this.createParticles();
+                    playSound(); 
+                    fireworks.splice(index, 1);
+                } else {
+                    this.x += Math.cos(this.angle) * this.speed;
+                    this.y += Math.sin(this.angle) * this.speed;
+                    this.speed *= 1.03; 
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2, false);
+                ctx.closePath();
+                ctx.fillStyle = `hsl(${this.hue}, 100%, ${this.brightness}%)`;
+                ctx.fill();
+                
+                for (let i = 0; i < this.trail.length; i++) {
+                    ctx.beginPath();
+                    ctx.arc(this.trail[i][0], this.trail[i][1], 1, 0, Math.PI * 2, false);
+                    ctx.closePath();
+                    ctx.fillStyle = `hsla(${this.hue}, 100%, ${this.brightness}%, ${1 - (i / this.trail.length)})`;
+                    ctx.fill();
+                }
+            }
+
+            createParticles() {
+                const particleCount = random(100, 200); 
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle(this.x, this.y, this.hue));
+                }
+            }
+        }
+
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = 'rgba(0, 0, 34, 0.5)'; 
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'lighter'; 
+
+            let i = fireworks.length;
+            while (i--) {
+                fireworks[i].update(i);
+                fireworks[i].draw();
+            }
+
+            i = particles.length;
+            while (i--) {
+                particles[i].update(i);
+                particles[i].draw();
+            }
+        }
+
+        // --- Launch new fireworks ---
+        function launchFirework() {
+            if (fireworks.length < 5) {
+                fireworks.push(new Firework());
+            }
+            setTimeout(launchFirework, random(400, 1200)); 
+        }
+
+        // Start the animation
+        animate();
+        launchFirework();
+    </script>
+</body>
+</html>
